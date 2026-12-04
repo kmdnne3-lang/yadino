@@ -1,0 +1,14 @@
+{
+  "name": "یادینو",
+  "short_name": "یادینو",
+  "description": "دفترچه یادداشت ساده، سریع و امن",
+  "dir": "rtl",
+  "lang": "fa",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F1015",
+  "theme_color": "#7C3AED",
+  "icons": [
+    { "src": "/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

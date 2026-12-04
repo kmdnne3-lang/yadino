@@ -1,0 +1,89 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  APP_VERSION: '1.0.0'
+
+jobs:
+  apk:
+    name: Build Yadino APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Generate signing keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore yadino.keystore -alias yadino \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass yadinoKeystore2026 -keypass yadinoKeystore2026 \
+            -dname "CN=Yadino, OU=Yadino, O=Yadino, L=Tehran, C=IR"
+
+      - name: Build debug and release APKs
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug assembleRelease \
+            -PkeystoreFile=../yadino.keystore \
+            -PkeystorePassword=yadinoKeystore2026 \
+            --no-daemon
+
+      - name: Collect APKs
+        run: |
+          mkdir -p apkout
+          cp android/app/build/outputs/apk/debug/app-debug.apk      "apkout/Yadino-v${APP_VERSION}-debug.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk  "apkout/Yadino-v${APP_VERSION}-release.apk"
+          ls -la apkout
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: yadino-apk-v${{ env.APP_VERSION }}
+          path: apkout/*.apk
+          retention-days: 90
+
+      - name: Publish to latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create latest apkout/*.apk \
+            --title "یادینو v${APP_VERSION} — آخرین نسخه" \
+            --notes "دانلود APK نسخه ${APP_VERSION}
+
+          - **debug**: برای تست و نصب مستقیم
+          - **release**: نسخه امضاشده
+
+          نصب: فایل APK را دانلود و روی دستگاه اندروید ۷ به بالا نصب کنید (اجازه نصب از منابع ناشناس لازم است)." \
+            --latest || gh release upload latest apkout/*.apk --clobber
