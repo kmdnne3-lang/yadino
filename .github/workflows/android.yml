@@ -56,7 +56,7 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug assembleRelease \
-            -PkeystoreFile=../yadino.keystore \
+            -PkeystoreFile="${GITHUB_WORKSPACE}/yadino.keystore" \
             -PkeystorePassword=yadinoKeystore2026 \
             --no-daemon
 
