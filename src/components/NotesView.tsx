@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
 import type { Note } from '../lib/types';
 import { colorHex } from '../lib/types';
+import { faNum } from '../lib/utils';
 import { NoteCard } from './NoteCard';
 import { Icon } from './ui';
 
@@ -13,6 +14,7 @@ interface Props {
   onNewNote: () => void;
   onImageClick: (src: string) => void;
   onToggleLock: (note: Note) => void;
+  onManageCategories: () => void;
 }
 
 function AdSlot() {
@@ -36,7 +38,7 @@ function AdSlot() {
   );
 }
 
-export function NotesView({ query, selectedCategory, onSelectCategory, onOpenNote, onNewNote, onImageClick, onToggleLock }: Props) {
+export function NotesView({ query, selectedCategory, onSelectCategory, onOpenNote, onNewNote, onImageClick, onToggleLock, onManageCategories }: Props) {
   const store = useStore();
   const { notes, categories } = store;
 
@@ -93,6 +95,10 @@ export function NotesView({ query, selectedCategory, onSelectCategory, onOpenNot
             <span className="count">{catCounts.get(c.id) ?? 0}</span>
           </button>
         ))}
+        <button className="chip manage" onClick={onManageCategories}>
+          <Icon name="tune" size={15} />
+          مدیریت دسته‌ها
+        </button>
       </div>
 
       {pool.length === 0 ? (
@@ -139,7 +145,7 @@ export function NotesView({ query, selectedCategory, onSelectCategory, onOpenNot
           )}
           <div className="section-title">
             <Icon name={query ? 'search' : 'sticky_note_2'} />
-            {query ? `نتایج جستجو (${pool.length})` : 'یادداشت‌ها'}
+            {query ? `نتایج جستجو (${faNum(pool.length)})` : 'یادداشت‌ها'}
           </div>
           <div className="colwrap" data-view={store.settings.view}>
             {others.map((n, i) => {

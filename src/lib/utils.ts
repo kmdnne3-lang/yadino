@@ -9,11 +9,52 @@ export const faNum = (n: number): string => toFaDigits(String(n));
 const dateFmt = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' });
 const dateFullFmt = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'full' });
 const timeFmt = new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit' });
+const shortFmt = new Intl.DateTimeFormat('fa-IR', { day: 'numeric', month: 'long' });
 
 export const faDate = (ts: number): string => dateFmt.format(new Date(ts));
 export const faDateFull = (ts: number): string => dateFullFmt.format(new Date(ts));
 export const faTime = (ts: number): string => timeFmt.format(new Date(ts));
 export const faDateTime = (ts: number): string => `${faDate(ts)} ساعت ${faTime(ts)}`;
+/** مثلا: «۵ آذر، ۱۴:۳۰» */
+export const faShortDateTime = (ts: number): string => `${shortFmt.format(new Date(ts))}، ${timeFmt.format(new Date(ts))}`;
+
+/** فاصله زمانی تا سررسید یادآوری */
+export function relReminder(ts: number, now = Date.now()): string {
+  const diff = ts - now;
+  const m = 60_000;
+  const h = 3_600_000;
+  const d = 86_400_000;
+  const fmt = (v: number, unit: string) =>
+    `${faNum(Math.abs(Math.round(v)))} ${unit}${diff >= 0 ? ' دیگر' : ' گذشت'}`;
+  if (Math.abs(diff) < m) return diff >= 0 ? 'همین حالا' : 'سررسید شد';
+  if (Math.abs(diff) < h) return fmt(diff / m, 'دقیقه');
+  if (Math.abs(diff) < d) return fmt(diff / h, 'ساعت');
+  if (Math.abs(diff) < 30 * d) return fmt(diff / d, 'روز');
+  return diff >= 0 ? faShortDateTime(ts) : `${faShortDateTime(ts)} (گذشته)`;
+}
+
+/** متن دوستانه سررسید: «فردا ۰۹:۰۰» برای امروز/فردا */
+export function faReminderLabel(ts: number, now = Date.now()): string {
+  const startToday = new Date(now);
+  startToday.setHours(0, 0, 0, 0);
+  const dayDiff = Math.floor((new Date(ts).setHours(0, 0, 0, 0) - startToday.getTime()) / 86_400_000);
+  if (dayDiff === 0) return `امروز ${timeFmt.format(new Date(ts))}`;
+  if (dayDiff === 1) return `فردا ${timeFmt.format(new Date(ts))}`;
+  if (dayDiff === -1) return `دیروز ${timeFmt.format(new Date(ts))}`;
+  return faShortDateTime(ts);
+}
+
+/** مقدار datetime-local برای یک زمان */
+export function tsToLocalInput(ts: number): string {
+  const d = new Date(ts);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+export function localInputToTs(v: string): number | null {
+  if (!v) return null;
+  const t = new Date(v).getTime();
+  return Number.isFinite(t) ? t : null;
+}
 
 export function relTime(ts: number): string {
   const diff = Date.now() - ts;

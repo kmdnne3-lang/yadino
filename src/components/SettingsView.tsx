@@ -11,6 +11,7 @@ export function SettingsView() {
   const { settings, security } = store;
 
   const [bioAvailable, setBioAvailable] = useState(false);
+  const [notifState, setNotifState] = useState<NotificationPermission>('default');
   const [setupStep, setSetupStep] = useState<0 | 1 | 2>(0);
   const [pinFirst, setPinFirst] = useState('');
   const [disableOpen, setDisableOpen] = useState(false);
@@ -19,7 +20,14 @@ export function SettingsView() {
 
   useEffect(() => {
     void biometricAvailable().then(setBioAvailable);
+    if (typeof Notification !== 'undefined') setNotifState(Notification.permission);
   }, []);
+
+  const askNotif = async () => {
+    const ok = await store.requestNotifPermission();
+    setNotifState(typeof Notification !== 'undefined' ? Notification.permission : 'denied');
+    store.toast(ok ? 'اعلان‌ها فعال شد' : 'اعلان‌ها فعال نشد؛ در تنظیمات مرورگر/دستگاه مجوز دهید', ok ? 'success' : 'error');
+  };
 
   const activeNotes = store.notes.filter((n) => !n.trashedAt);
 
@@ -136,6 +144,38 @@ export function SettingsView() {
               تک‌ستون
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* ---------- یادآوری‌ها ---------- */}
+      <div className="set-section">
+        <div className="set-section-title">
+          <Icon name="alarm" />
+          یادآوری‌ها
+        </div>
+
+        <div className="set-row">
+          <div className="info">
+            <div className="t">اعلان سیستمی یادآوری</div>
+            <div className="s">
+              {notifState === 'granted'
+                ? 'اعلان‌ها فعال است؛ هنگام سررسید، پیام یادآوری دریافت می‌کنید.'
+                : notifState === 'denied'
+                  ? 'اعلان‌ها مسدود شده است؛ از تنظیمات مرورگر یا دستگاه اجازهٔ اعلان بدهید.'
+                  : 'با فعال‌سازی، هنگام رسیدن زمان یادآوری، اعلان سیستمی نمایش داده می‌شود.'}
+            </div>
+          </div>
+          {notifState === 'granted' ? (
+            <span className="mini-tag" style={{ fontSize: '0.72rem' }}>
+              <Icon name="check_circle" size={15} />
+              فعال
+            </span>
+          ) : (
+            <button className="btn filled" onClick={() => void askNotif()}>
+              <Icon name="notifications_active" size={18} />
+              فعال‌سازی اعلان‌ها
+            </button>
+          )}
         </div>
       </div>
 
@@ -318,10 +358,10 @@ export function SettingsView() {
         </div>
         <div className="set-row">
           <div className="info">
-            <div className="t">یادینو نسخه ۱.۰.۰</div>
+            <div className="t">یادینو نسخه ۱.۱.۰</div>
             <div className="s">
-              دفترچه یادداشت فارسی، سریع و امن — همه داده‌ها فقط روی همین دستگاه ذخیره می‌شوند و بدون اینترنت هم
-              کامل کار می‌کند. کد منبع در گیت‌هاب منتشر شده است.
+              دفترچه یادداشت فارسی موبایل‌محور با یادآوری، جستجوی سریع و قفل امن — همه داده‌ها فقط روی همین
+              دستگاه ذخیره می‌شوند و بدون اینترنت هم کامل کار می‌کند. کد منبع در گیت‌هاب منتشر شده است.
             </div>
           </div>
           <a className="btn outline" href="https://github.com/kmdnne3-lang/yadino" target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>

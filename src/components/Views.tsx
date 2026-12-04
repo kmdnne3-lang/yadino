@@ -28,7 +28,6 @@ export function CategoriesView({ onOpenNote, onImageClick, onToggleLock, onManag
 
   return (
     <div>
-      <h2 className="page-title">دسته‌بندی‌ها</h2>
       <p className="page-sub">یادداشت‌ها را با دسته‌بندی‌های رنگی مرتب و مدیریت کنید.</p>
 
       <div className="list-rows">

@@ -2,7 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { dbDelete, dbGet, dbGetAll, dbPut, dbPutKV } from './db';
 import { decryptJson, encryptJson, makeVerifier, randomHex, verifyPin, verifyBiometric } from './security';
 import { uid } from './utils';
-import type { BackupFile, Category, Note, Settings, Security, ToastMsg } from './types';
+import { faReminderLabel } from './utils';
+import type { BackupFile, Category, Note, NoteReminder, Settings, Security, ToastMsg } from './types';
 
 const SESSION_KEY = 'yadino_session';
 const TRASH_TTL = 30 * 86_400_000;
@@ -49,6 +50,9 @@ interface StoreCtx {
   togglePin: (id: string) => Promise<void>;
   toggleArchive: (id: string) => Promise<void>;
   setNoteLocked: (id: string, locked: boolean, pin: string) => Promise<boolean>;
+  setReminder: (id: string, time: number | null) => Promise<void>;
+  toggleReminderPause: (id: string) => Promise<void>;
+  requestNotifPermission: () => Promise<boolean>;
 
   saveCategory: (cat: Category) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
@@ -276,6 +280,72 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [putNote, toast]
   );
 
+  /* ---------- یادآوری‌ها ---------- */
+  const setReminder = useCallback(
+    async (id: string, time: number | null) => {
+      const n = notesRef.current.find((x) => x.id === id);
+      if (!n) return;
+      if (time === null) {
+        await putNote({ ...n, reminder: null });
+        toast('یادآوری حذف شد', 'success');
+        return;
+      }
+      const reminder: NoteReminder = { time, enabled: true, fired: false };
+      await putNote({ ...n, reminder });
+      toast(`یادآوری تنظیم شد: ${faReminderLabel(time)}`, 'success');
+    },
+    [putNote, toast]
+  );
+
+  const toggleReminderPause = useCallback(
+    async (id: string) => {
+      const n = notesRef.current.find((x) => x.id === id);
+      if (!n?.reminder) return;
+      const enabled = !n.reminder.enabled;
+      await putNote({ ...n, reminder: { ...n.reminder, enabled, fired: enabled ? false : n.reminder.fired } });
+      toast(enabled ? 'یادآوری فعال شد' : 'یادآوری متوقف شد', 'success');
+    },
+    [putNote, toast]
+  );
+
+  const requestNotifPermission = useCallback(async (): Promise<boolean> => {
+    try {
+      if (typeof Notification === 'undefined') return false;
+      if (Notification.permission === 'granted') return true;
+      if (Notification.permission === 'denied') return false;
+      const r = await Notification.requestPermission();
+      return r === 'granted';
+    } catch {
+      return false;
+    }
+  }, []);
+
+  /* موتور یادآوری: هر ۲۰ ثانیه سررسیدها را بررسی می‌کند */
+  useEffect(() => {
+    const tick = () => {
+      const now = Date.now();
+      const due = notesRef.current.filter(
+        (n) => n.reminder && n.reminder.enabled && !n.reminder.fired && n.reminder.time <= now && !n.trashedAt
+      );
+      if (!due.length) return;
+      for (const n of due) {
+        void putNote({ ...n, reminder: n.reminder ? { ...n.reminder, fired: true } : null });
+        const title = n.locked ? 'یادداشت قفل‌شده' : n.title || 'یادداشت بدون عنوان';
+        toast(`⏰ یادآوری: ${title}`, 'info');
+        try {
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification('یادآوری یادینو', { body: title, tag: `yadino-${n.id}`, dir: 'rtl', lang: 'fa' });
+          }
+        } catch {
+          /* اعلان سیستم در دسترس نیست */
+        }
+      }
+    };
+    const iv = setInterval(tick, 20_000);
+    tick();
+    return () => clearInterval(iv);
+  }, [putNote, toast]);
+
   const setNoteLocked = useCallback(
     async (id: string, locked: boolean, enteredPin: string): Promise<boolean> => {
       const n = notesRef.current.find((x) => x.id === id);
@@ -502,6 +572,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     togglePin,
     toggleArchive,
     setNoteLocked,
+    setReminder,
+    toggleReminderPause,
+    requestNotifPermission,
     saveCategory,
     deleteCategory,
     updateSettings,

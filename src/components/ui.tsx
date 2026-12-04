@@ -1,14 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { ToastMsg } from '../lib/types';
+import { ICON_CODEPOINTS } from '../lib/iconCodepoints';
 
 export function Icon({ name, size, className }: { name: string; size?: number; className?: string }) {
+  // آیکون‌ها با codepoint رندر می‌شوند تا به ligature فونت وابسته نباشند
+  const glyph = ICON_CODEPOINTS[name] ?? name;
   return (
     <span
       className={`msr${size ? ' small' : ''}${className ? ' ' + className : ''}`}
       style={size ? { fontSize: size } : undefined}
       aria-hidden="true"
     >
-      {name}
+      {glyph}
     </span>
   );
 }

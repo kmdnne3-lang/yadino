@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { Category, Note } from '../lib/types';
 import { colorHex } from '../lib/types';
-import { faNum, relTime } from '../lib/utils';
+import { faNum, faReminderLabel, relTime } from '../lib/utils';
 import { Icon } from './ui';
 
 interface Props {
@@ -33,6 +33,8 @@ export function NoteCard({ note, category, index, onOpen, onTogglePin, onToggleA
   const items = note.items ?? [];
   const doneCount = items.filter((i) => i.done).length;
   const firstImage = note.images[0];
+  const rem = note.reminder;
+  const remDue = !!rem && rem.time <= Date.now();
 
   return (
     <div
@@ -121,6 +123,13 @@ export function NoteCard({ note, category, index, onOpen, onTogglePin, onToggleA
             </div>
           )}
         </>
+      )}
+
+      {rem && !note.locked && (
+        <div className={`rem-chip${remDue ? ' due' : ''}${rem.enabled ? '' : ' off'}`}>
+          <Icon name={remDue ? 'notifications_active' : rem.enabled ? 'alarm' : 'notifications_paused'} size={14} />
+          <span>{rem.enabled ? faReminderLabel(rem.time) : 'یادآوری متوقف'}</span>
+        </div>
       )}
 
       <div className="card-foot">

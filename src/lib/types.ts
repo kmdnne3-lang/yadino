@@ -15,6 +15,14 @@ export interface EncPayload {
   data: string;
 }
 
+export interface NoteReminder {
+  /** زمان سررسید (epoch ms) */
+  time: number;
+  enabled: boolean;
+  /** آیا قبلاً اعلام شده است */
+  fired: boolean;
+}
+
 export interface Note {
   id: string;
   type: 'text' | 'checklist';
@@ -28,6 +36,7 @@ export interface Note {
   archived: boolean;
   trashedAt: number | null;
   locked: boolean;
+  reminder?: NoteReminder | null;
   enc?: EncPayload;
   createdAt: number;
   updatedAt: number;
@@ -74,7 +83,7 @@ export interface ToastMsg {
   type: 'info' | 'success' | 'error';
 }
 
-export type ViewId = 'notes' | 'categories' | 'archive' | 'trash' | 'settings';
+export type ViewId = 'notes' | 'reminders' | 'categories' | 'archive' | 'trash' | 'settings';
 
 export const NOTE_COLORS = [
   { id: 'default', label: 'پیش‌فرض', hex: '#9E9AA7' },
